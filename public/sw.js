@@ -50,6 +50,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const own = req.url.startsWith(scope);
   if (!own && !FONTS.test(req.url)) return;            // precios, mapa y rutas van directos a la red
+  if (req.url.startsWith(`${scope}respaldo/`)) return; // la copia de respaldo de precios, también
 
   // La página: siempre la versión nueva si hay red; sin red (o si tarda), la guardada.
   if (req.mode === 'navigate') {

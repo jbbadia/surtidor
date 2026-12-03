@@ -541,8 +541,18 @@ $('alerts-list').addEventListener('click', e => {
 
 // ======================= Sin conexión =======================
 function renderOffline() {
-  const stale = [...fuelData.values()].some(d => d.offline);
-  $('offline').hidden = navigator.onLine && !stale;
+  const data = [...fuelData.values()];
+  const stale = data.some(d => d.offline);
+  const backup = data.filter(d => d.backup);
+  const text = $('offline').firstElementChild;
+  if (navigator.onLine && !stale && backup.length) {
+    const t = Math.min(...backup.map(d => d.fetchedAt));
+    const when = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(t);
+    text.textContent = `El Ministerio no responde. Ves los precios de la copia de respaldo del ${when}.`;
+  } else {
+    text.textContent = 'Sin conexión. Ves los últimos precios guardados; el mapa puede no cargar.';
+  }
+  $('offline').hidden = navigator.onLine && !stale && !backup.length;
 }
 window.addEventListener('offline', renderOffline);
 window.addEventListener('online', () => { renderOffline(); refreshAll(); });
@@ -1200,7 +1210,8 @@ async function refreshAll() {
   const res = await Promise.allSettled(fuels.map(f => ensureFuel(f, { force: true })));
   refreshing = false;
   update();
-  if (res.some(r => r.status === 'fulfilled' && r.value.offline)) setStatus('No hay conexión con el Ministerio: se mantienen los últimos precios guardados.', true);
+  if (res.some(r => r.status === 'fulfilled' && r.value.backup)) setStatus('El Ministerio no responde: se usan los precios de la copia de respaldo.', true);
+  else if (res.some(r => r.status === 'fulfilled' && r.value.offline)) setStatus('No hay conexión con el Ministerio: se mantienen los últimos precios guardados.', true);
   else if (res.some(r => r.status === 'rejected')) setStatus('No se pudieron descargar todos los precios. Se muestran los últimos que tenías; vuelve a intentarlo en un momento.', true);
   if (activeId) renderDetail(activeId, false);
 }

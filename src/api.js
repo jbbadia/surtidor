@@ -105,8 +105,9 @@ export function parseFecha(s) {
  * Precios actuales de un combustible en toda España.
  * `fecha` es la hora a la que el Ministerio generó la respuesta (la de la consulta, no la del
  * último cambio de cada gasolinera); `fetchedAt` es cuándo los descargó esta web.
- * Sin conexión (o si el Ministerio no responde) se devuelven los últimos guardados, con `offline: true`.
- * @returns {Promise<{fecha: string, prices: Map<string, number>, fromCache: boolean, fetchedAt: number, offline?: boolean}>}
+ * Si el Ministerio no responde se usa la copia de respaldo de la web (`backup: true`) o, sin ella o si es
+ * más antigua, los últimos guardados en este dispositivo (`offline: true`).
+ * @returns {Promise<{fecha: string, prices: Map<string, number>, fromCache: boolean, fetchedAt: number, offline?: boolean, backup?: boolean}>}
  */
 export async function loadFuel(fuelId, { force = false } = {}) {
   await ready;
@@ -114,12 +115,16 @@ export async function loadFuel(fuelId, { force = false } = {}) {
   const usable = cached && Array.isArray(cached.p) && cached.p.every(([id]) => catalog.has(id));
   const fromCache = extra => ({ fecha: cached.fecha, prices: new Map(cached.p), fromCache: true, fetchedAt: cached.t, ...extra });
   if (!force && usable && Date.now() - cached.t < CACHE_TTL) return fromCache();
-  let data;
+  let data, backup = false;
   try {
     data = await getJSON(`EstacionesTerrestres/FiltroProducto/${fuelId}`);
   } catch (err) {
-    if (usable) return fromCache({ offline: true });
-    throw err;
+    // El Ministerio no responde: se prueba la copia de respaldo que la web publica cada hora, si es
+    // más reciente que lo guardado en este dispositivo.
+    const b = await loadBackup(fuelId);
+    if (b && !(usable && cached.t >= b.Hora)) { data = b; backup = true; }
+    else if (usable) return fromCache({ offline: true });
+    else throw err;
   }
   const prices = new Map();
   for (const e of data.ListaEESSPrecio) {
@@ -131,9 +136,26 @@ export async function loadFuel(fuelId, { force = false } = {}) {
     prices.set(s.id, p);
   }
   saveCatalog();
-  const fetchedAt = Date.now();
+  // Con la copia de respaldo, la hora que vale es la de sus datos, no la de la descarga.
+  const fetchedAt = backup ? data.Hora : Date.now();
   idbSet(keyFuel(fuelId), { t: fetchedAt, fecha: data.Fecha, p: [...prices] });
-  return { fecha: data.Fecha, prices, fromCache: false, fetchedAt };
+  return { fecha: data.Fecha, prices, fromCache: false, fetchedAt, ...(backup && { backup: true }) };
+}
+
+/**
+ * Copia de respaldo de los precios, con el mismo formato que la API (la genera scripts/respaldo.mjs
+ * cada hora y se publica junto a la web). `null` si no hay o no se puede leer.
+ */
+async function loadBackup(fuelId) {
+  const base = import.meta.env?.BASE_URL ?? '/';
+  try {
+    const res = await fetch(`${base}respaldo/precios-${fuelId}.json`, { cache: 'no-cache', signal: AbortSignal.timeout(30000) });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Array.isArray(data.ListaEESSPrecio) && data.ListaEESSPrecio.length && Number.isFinite(data.Hora) ? data : null;
+  } catch {
+    return null;
+  }
 }
 
 // ---------- Histórico ----------

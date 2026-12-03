@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Cada hora: se rehace la copia de respaldo de los precios (scripts/respaldo.mjs). El Excel del
+  # Geoportal se genera a en punto, así que se espera unos minutos.
+  schedule:
+    - cron: '12 * * * *'
 
 permissions:
   contents: read
@@ -26,6 +30,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Copia de respaldo de los precios
+        run: node scripts/respaldo.mjs dist/respaldo
+        timeout-minutes: 15
+        continue-on-error: true
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
