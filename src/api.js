@@ -5,7 +5,9 @@ import { timeZoneFor } from './horario.js';
 import { idbGet, idbSet } from './store.js';
 import { median } from './history.js';
 
-const BASE = 'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
+// El 03/12/2026 el Ministerio la trasladó aquí desde sedeaplicaciones.minetur.gob.es (que da 503).
+// Es la dirección que usa el propio Geoportal: geoportalgasolineras.es/rest/properties/urlSedeAplicaciones
+const BASE = 'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
 
 /** Solo GLP y gasolinas. Los IDs son los de /Listados/ProductosPetroliferos. */
 export const FUELS = [

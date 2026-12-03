@@ -20,7 +20,11 @@ import { pathToFileURL } from 'node:url';
 
 const OUT = process.argv[2] || 'dist/respaldo';
 const SITE = (process.argv[3] || process.env.SITE_URL || 'https://jbbadia.github.io/surtidor/').replace(/\/?$/, '/');
-const API = 'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
+// Dirección actual de la API (desde el 03/12/2026) y la anterior, por si vuelve a usarse.
+const APIS = [
+  'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes',
+  'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes',
+];
 const GEO = 'https://geoportalgasolineras.es';
 const UA = { 'User-Agent': 'repostaje-respaldo (GitHub Actions)' };
 
@@ -203,13 +207,18 @@ async function main() {
   await mkdir(OUT, { recursive: true });
   const now = new Date().toISOString();
   let result, origen;
-  try {
-    const data = await get(`${API}/EstacionesTerrestres/`, { timeout: 120000, retries: 1, headers: { Accept: 'application/json' } });
-    if (data.ResultadoConsulta !== 'OK') throw new Error(`consulta rechazada: ${data.ResultadoConsulta}`);
-    result = fromApi(data);
-    origen = 'ministerio';
-  } catch (err) {
-    console.log(`API del Ministerio: ${err.message}`);
+  for (const api of APIS) {
+    try {
+      const data = await get(`${api}/EstacionesTerrestres/`, { timeout: 120000, retries: 1, headers: { Accept: 'application/json' } });
+      if (data.ResultadoConsulta !== 'OK') throw new Error(`consulta rechazada: ${data.ResultadoConsulta}`);
+      result = fromApi(data);
+      origen = 'ministerio';
+      break;
+    } catch (err) {
+      console.log(`API del Ministerio: ${err.message}`);
+    }
+  }
+  if (!result) {
     try {
       result = await fromGeoportal((await previous('ids.json')) || {});
       origen = 'geoportal';
