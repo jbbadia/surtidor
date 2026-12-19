@@ -78,3 +78,8 @@ test('el resumen dice lo que se va a restaurar', () => {
   assert.match(text, /GLP 8,5 L\/100 km/);
   assert.match(text, /2 favoritas, 1 descuento y 2 repostajes/);
 });
+
+test('la copia conserva el nombre de la oferta aplicada', () => {
+  const discounts = [{ offer: 'moeve-gow', brand: 'Moeve / Cepsa', label: 'App Moeve gow', value: 10, type: 'cent' }];
+  assert.deepEqual(parseBackup(JSON.stringify(makeBackup({ discounts }, []))).prefs.discounts, discounts);
+});

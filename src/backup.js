@@ -29,7 +29,10 @@ function cleanPrefs(p) {
   out.discounts = (Array.isArray(p.discounts) ? p.discounts : [])
     .filter(d => d && typeof d.brand === 'string' && num(+d.value, 0, 100) != null && ['cent', 'pct'].includes(d.type))
     .slice(0, 100)
-    .map(d => ({ brand: d.brand.slice(0, 60), value: +d.value, type: d.type, ...(typeof d.offer === 'string' ? { offer: d.offer } : {}) }));
+    .map(d => ({
+      brand: d.brand.slice(0, 60), value: +d.value, type: d.type,
+      ...(typeof d.offer === 'string' ? { offer: d.offer, label: String(d.label || d.offer).slice(0, 80) } : {}),
+    }));
   out.glpTarget = num(p.glpTarget, 0.3, 3);
   const t = p.trip, from = t && place(t.from), to = t && place(t.to);
   out.trip = from && to ? {

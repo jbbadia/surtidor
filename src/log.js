@@ -83,7 +83,8 @@ export function logStats(entries, car, gasRefNow = null) {
 
 /** CSV con punto y coma y coma decimal, para abrirlo en Excel o Numbers en español. */
 export function toCSV(entries, fuelName = f => f) {
-  const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
+  // Un texto que empiece por = + - @ Excel lo ejecutaría como fórmula: se le antepone un apóstrofo.
+  const q = s => `"${String(s ?? '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
   const d = v => (v == null ? '' : String(v).replace('.', ','));
   const rows = [...entries].sort(byTime).map(e =>
     [e.date, q(fuelName(e.fuel)), d(e.litres), d(e.price), d((e.litres * e.price).toFixed(2)), d(e.odo), q(e.station)].join(';'));

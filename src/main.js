@@ -549,6 +549,8 @@ function renderOffline() {
     const t = Math.min(...backup.map(d => d.fetchedAt));
     const when = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(t);
     text.textContent = `El Ministerio no responde. Ves los precios de la copia de respaldo del ${when}.`;
+  } else if (navigator.onLine) {
+    text.textContent = 'El Ministerio no responde. Ves los últimos precios guardados en este dispositivo.';
   } else {
     text.textContent = 'Sin conexión. Ves los últimos precios guardados; el mapa puede no cargar.';
   }

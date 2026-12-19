@@ -132,6 +132,8 @@ export function initTrip(ctx) {
       const arrive = +$('t-arrive').value || 0;
       const [r1, r2] = await Promise.all([fetchRoute(from, to), round ? fetchRoute(to, from) : null,
         ctx.ensureFuel(GLP).catch(() => null), ctx.ensureFuel(c.gasFuel).catch(() => null)]);
+      // Sin precios no se puede planificar: mejor decirlo que dar un viaje sin gasolineras.
+      if (!ctx.fuelData.get(fuel)) throw new Error('No se han podido cargar los precios. Vuelve a intentarlo en un momento.');
       const route1 = prepareRoute(r1.coords), route2 = r2 && prepareRoute(r2.coords);
       const legs = [{ km: route1.km, seconds: r1.seconds }, ...(r2 ? [{ km: route2.km, seconds: r2.seconds }] : [])];
       // Cuándo se sale: sirve para saber a qué hora se pasa por cada gasolinera y si estará abierta.
@@ -232,13 +234,13 @@ export function initTrip(ctx) {
       for (const x of todo) {
         let d = null;
         try { d = await realDetour(st, x); } catch { /* sin servicio de rutas: se queda la estimación */ }
-        if (state !== st) return;
+        if (state !== st) break;
         st.real.set(x.id, d);
         // Acceso solo por el otro sentido o rodeo enorme: esa gasolinera no vale para este viaje.
         if (d && d.km - x.detourKm > BAD_DETOUR_KM) st.avoid.add(x.id);
       }
     } finally { loading = false; }
-    if (state !== st) return;
+    if (state !== st) return loadDetours();           // hay un viaje nuevo: se miden sus desvíos
     if (st.avoid.size && st.rounds < 3 && st.plans[mode].stops.some(x => st.avoid.has(x.id))) { st.rounds++; replan(); }
     render(); ctx.redraw();
   }
@@ -498,7 +500,6 @@ export function initTrip(ctx) {
       }
       layer.addTo(map);
       if (state) ctx.fit(L.polyline(state.coords).getBounds());
-      $('t-round').checked = !!prefs.trip?.round || $('t-round').checked;
     } else {
       layer.remove();
     }

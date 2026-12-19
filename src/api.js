@@ -228,6 +228,7 @@ export async function provinceDailyMedians(idProv, fuelId, days = 56) {
       try {
         const m = await histOnce(`p:${ddmmyyyy(daysAgo(n))}:${idProv}:${fuelId}`,
           `EstacionesTerrestresHist/FiltroProvinciaProducto/${ddmmyyyy(daysAgo(n))}/${idProv}/${fuelId}`);
+        if (!m.size) continue;              // respuesta vacía: se vuelve a pedir otro rato
         saved[iso(n)] = m.size >= 3 ? median([...m.values()]) : null;
       } catch { /* ese día se volverá a pedir otro rato */ }
     }

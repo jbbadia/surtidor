@@ -44,3 +44,8 @@ test('CSV con coma decimal', () => {
   const csv = toCSV([e('2026-11-02', '17', 20.5, 0.899, 12345, { station: 'REPSOL "Sur"' })], () => 'GLP');
   assert.equal(csv.split('\r\n')[1], '2026-11-02;"GLP";20,5;0,899;18,43;12345;"REPSOL ""Sur"""');
 });
+
+test('el CSV no deja que un texto se convierta en fórmula', () => {
+  const csv = toCSV([{ date: '2026-12-19', fuel: '17', litres: 30, price: 1, odo: null, station: '=1+1' }]);
+  assert.ok(csv.endsWith(`"'=1+1"`));
+});
