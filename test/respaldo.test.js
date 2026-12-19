@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { priceColumns, madridTime, coordKey, excelRows, fromExcel, fromApi } from '../scripts/respaldo.mjs';
+import { priceColumns, madridTime, coordKey, excelRows, fromExcel, fromApi, checkResult } from '../scripts/respaldo.mjs';
 
 test('reconoce las columnas de precio de la API y del Excel', () => {
   assert.deepEqual(priceColumns(['Precio Gases licuados del petróleo', 'Precio Gasolina 95 E5', 'Precio Gasoleo A']),
@@ -69,4 +69,8 @@ test('desde la API se sacan los precios por combustible y la tabla de números',
   assert.equal(res.byFuel[1].length, 0);
   assert.equal(res.byFuel[3].length, 1);
   assert.deepEqual(res.ids[coordKey('39,1', '-1,2')], ['1', '02', '54', 'M']);
+});
+
+test('una respuesta «OK» sin gasolineras no vale como copia', () => {
+  assert.throws(() => checkResult(fromApi({ Fecha: '19/12/2026 12:33:57', ListaEESSPrecio: [] })), /sin precios/);
 });

@@ -114,12 +114,14 @@ export function parseFecha(s) {
 export async function loadFuel(fuelId, { force = false } = {}) {
   await ready;
   const cached = await idbGet(keyFuel(fuelId));
-  const usable = cached && Array.isArray(cached.p) && cached.p.every(([id]) => catalog.has(id));
+  const usable = cached && Array.isArray(cached.p) && cached.p.length > 0 && cached.p.every(([id]) => catalog.has(id));
   const fromCache = extra => ({ fecha: cached.fecha, prices: new Map(cached.p), fromCache: true, fetchedAt: cached.t, ...extra });
   if (!force && usable && Date.now() - cached.t < CACHE_TTL) return fromCache();
   let data, backup = false;
   try {
     data = await getJSON(`EstacionesTerrestres/FiltroProducto/${fuelId}`);
+    // A veces responde «OK» con la lista vacía: es un fallo suyo, igual que si no respondiera.
+    if (!data.ListaEESSPrecio?.length) throw new Error('El Ministerio ha respondido sin ningún precio');
   } catch (err) {
     // El Ministerio no responde: se prueba la copia de respaldo que la web publica cada hora, si es
     // más reciente que lo guardado en este dispositivo.

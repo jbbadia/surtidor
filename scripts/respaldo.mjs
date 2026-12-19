@@ -102,6 +102,12 @@ export function fromApi(data) {
   return { byFuel, ids, fecha: data.Fecha };
 }
 
+/** Rechaza un resultado sin GLP o sin gasolina 95: así no pisa la copia buena. */
+export function checkResult(result) {
+  if (!result.byFuel[17].length || !result.byFuel[1].length) throw new Error('respuesta sin precios');
+  return result;
+}
+
 // ---------- 2. Geoportal ----------
 /** Filas del Excel del Geoportal (la cabecera empieza por «Provincia»; antes va la fecha). */
 export function excelRows(rows) {
@@ -211,7 +217,7 @@ async function main() {
     try {
       const data = await get(`${api}/EstacionesTerrestres/`, { timeout: 120000, retries: 1, headers: { Accept: 'application/json' } });
       if (data.ResultadoConsulta !== 'OK') throw new Error(`consulta rechazada: ${data.ResultadoConsulta}`);
-      result = fromApi(data);
+      result = checkResult(fromApi(data));
       origen = 'ministerio';
       break;
     } catch (err) {
@@ -220,7 +226,7 @@ async function main() {
   }
   if (!result) {
     try {
-      result = await fromGeoportal((await previous('ids.json')) || {});
+      result = checkResult(await fromGeoportal((await previous('ids.json')) || {}));
       origen = 'geoportal';
       console.log(`Geoportal: ${result.matched} de ${result.total} gasolineras reconocidas.`);
     } catch (err2) {
